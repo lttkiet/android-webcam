@@ -299,8 +299,11 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.preview, stretch=1)
 
         actions = QHBoxLayout()
+        self.btn_stream = QPushButton("Start Stream")
+        self.btn_stream.setObjectName("Primary")
+        self.btn_stream.clicked.connect(self._toggle_stream)
+
         self.btn_snapshot = QPushButton("Take Snapshot")
-        self.btn_snapshot.setObjectName("Primary")
         self.btn_snapshot.clicked.connect(self._take_snapshot)
 
         self.btn_record = QPushButton("Start Recording")
@@ -308,6 +311,7 @@ class MainWindow(QMainWindow):
 
         self.lbl_toast = QLabel("")
         self.lbl_toast.setObjectName("Muted")
+        actions.addWidget(self.btn_stream)
         actions.addWidget(self.btn_snapshot)
         actions.addWidget(self.btn_record)
         actions.addWidget(self.lbl_toast, stretch=1)
@@ -522,6 +526,9 @@ class MainWindow(QMainWindow):
             self.btn_flip_v.setChecked(s.flip_v)
             self.btn_rotate.setText(f"Rotate {s.rotation}°")
             self.btn_gray.setChecked(s.grayscale)
+            self.btn_stream.setText("Stop Stream" if s.streaming else "Start Stream")
+            self.btn_stream.setObjectName("Danger" if s.streaming else "Primary")
+            self.btn_stream.setStyle(self.btn_stream.style())
 
             self.sld_bright.setValue(s.brightness)
             self.sld_contrast.setValue(int(round(s.contrast * 100)))
@@ -533,6 +540,11 @@ class MainWindow(QMainWindow):
             self.preview.update_cursor()
         finally:
             self._syncing_ui = False
+
+    def _toggle_stream(self) -> None:
+        next_state = not self.settings.streaming
+        self._apply_patch({"streaming": next_state})
+        self._set_toast("Stream requested" if next_state else "Stream stopped")
 
     def _on_res_changed(self) -> None:
         if self._syncing_ui:

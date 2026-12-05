@@ -79,7 +79,6 @@ public class MainActivity extends Activity {
     private TextView techText;
     private EditText hostInput;
     private Button btnMode;
-    private Button btnStart;
     private Button btnFlip;
     private Button btnTorch;
     private Button btnRes;
@@ -179,7 +178,7 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         statsText = new TextView(this);
-        statsText.setText("H.264 Hardware Encoder • 480p30");
+        statsText.setText("Controlled by Desktop • Start Stream from PC");
         statsText.setTextColor(Color.parseColor("#98A2B3"));
         statsText.setTextSize(13);
         statsText.setPadding(0, 8, 0, 8);
@@ -264,15 +263,6 @@ public class MainActivity extends Activity {
         });
         secRow.addView(btnTechToggle, techBtnLp);
         root.addView(secRow);
-
-        // Primary thumb-reachable capture/stream CTA at bottom
-        btnStart = makeButton("Start Stream", "#4F8CFF");
-        btnStart.setTextSize(16);
-        btnStart.setPadding(24, 28, 24, 28);
-        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        btnStart.setOnClickListener(v -> toggleStream());
-        root.addView(btnStart, startLp);
         setContentView(root);
     }
 
@@ -523,14 +513,6 @@ public class MainActivity extends Activity {
             (!useFront && torchOn) ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
     }
 
-    private void toggleStream() {
-        if (streaming.get()) {
-            stopStreaming();
-        } else {
-            startStreaming();
-        }
-    }
-
     private void toggleTransportMode() {
         boolean wasStreaming = streaming.get();
         if (wasStreaming) {
@@ -765,6 +747,7 @@ public class MainActivity extends Activity {
                 selectedBtDevice = list.get(idx);
                 hostInput.setText(labels[idx]);
                 setUiStatus("BT Ready: " + selectedBtDevice.getName(), "#22C55E");
+                startStreaming();
             })
             .show();
     }
@@ -776,13 +759,10 @@ public class MainActivity extends Activity {
             pickBluetoothDevice();
             return;
         }
+        if (streaming.get()) return;
 
         streaming.set(true);
-        runOnUiThread(() -> {
-            btnStart.setText("Stop Stream");
-            btnStart.setBackground(makeRoundedBg("#EF4444", 18));
-            setUiStatus(useBluetooth ? "Connecting BT..." : "Connecting...", "#F59E0B");
-        });
+        setUiStatus(useBluetooth ? "Connecting BT..." : "Connecting...", "#F59E0B");
 
         drainThread = new Thread(() -> runEncoderAndSocket(host, DEFAULT_PORT), "H264Stream");
         drainThread.start();
@@ -941,16 +921,12 @@ public class MainActivity extends Activity {
             }
         } finally {
             cleanupEncoderAndSocket();
-            runOnUiThread(() -> {
-                btnStart.setText("Start Stream");
-                btnStart.setBackground(makeRoundedBg("#4F8CFF", 18));
-                if (!streaming.get()) {
-                    setUiStatus("Ready", "#98A2B3");
-                }
-            });
             streaming.set(false);
             if (!switchingCamera && bgHandler != null && cameraDevice != null) {
                 bgHandler.post(this::startPreviewOnlySession);
+            }
+            if (!streaming.get()) {
+                setUiStatus("Connected (Idle)", "#98A2B3");
             }
         }
     }
@@ -1069,6 +1045,7 @@ public class MainActivity extends Activity {
                 String facing = obj.optString("facing", useFront ? "user" : "environment");
                 boolean wantFront = "user".equals(facing);
                 boolean wantTorch = obj.optBoolean("torch", torchOn);
+                boolean wantStream = obj.optBoolean("streaming", streaming.get());
 
                 int nextResIndex = resIndex;
                 for (int i = 0; i < resolutions.length; i++) {
@@ -1081,7 +1058,8 @@ public class MainActivity extends Activity {
                 boolean needReopen = (nextResIndex != resIndex) || (fps != targetFps) || (wantFront != useFront);
                 if (wantTorch != torchOn) {
                     torchOn = wantTorch;
-                    btnTorch.setBackgroundColor(Color.parseColor(torchOn ? "#4F8CFF" : "#222633"));
+                    btnTorch.setText(torchOn ? "Torch: On" : "Torch: Off");
+                    btnTorch.setBackground(makeRoundedBg(torchOn ? "#D97706" : "#222633", 18));
                     if (!needReopen && captureSession != null && previewRequestBuilder != null && bgHandler != null) {
                         bgHandler.post(() -> {
                             try {
@@ -1093,15 +1071,22 @@ public class MainActivity extends Activity {
                 }
 
                 if (needReopen) {
-                    boolean wasStreaming = streaming.get();
+                    boolean wasStreaming = wantStream || streaming.get();
                     switchingCamera = true;
                     resumeStreamAfterOpen = wasStreaming;
-                    if (wasStreaming) stopStreaming();
+                    if (streaming.get()) stopStreaming();
                     resIndex = nextResIndex;
                     targetFps = Math.max(5, Math.min(60, fps));
                     useFront = wantFront;
+                    btnFlip.setText(useFront ? "Cam: Front" : "Cam: Back");
+                    btnTorch.setEnabled(!useFront);
+                    btnTorch.setAlpha(useFront ? 0.45f : 1.0f);
                     btnRes.setText(resLabels[resIndex]);
                     openCameraPreviewOnly();
+                } else if (wantStream && !streaming.get()) {
+                    startStreaming();
+                } else if (!wantStream && streaming.get()) {
+                    stopStreaming();
                 }
             });
         } catch (Exception ignored) {}

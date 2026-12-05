@@ -58,6 +58,7 @@ class StreamSettings:
     zoom_y: float = 0.5
     sharpness: float = 0.0
     grayscale: bool = False
+    streaming: bool = False
 
     def update(self, patch: dict) -> dict:
         """Apply validated partial updates and return the updated dict."""
@@ -95,6 +96,8 @@ class StreamSettings:
             self.sharpness = round(max(0.0, min(2.0, float(patch["sharpness"]))), 2)
         if "grayscale" in patch and isinstance(patch["grayscale"], bool):
             self.grayscale = patch["grayscale"]
+        if "streaming" in patch and isinstance(patch["streaming"], bool):
+            self.streaming = patch["streaming"]
         return self.to_dict()
 
     def to_dict(self) -> dict:

@@ -21,6 +21,7 @@ class TestConfig(unittest.TestCase):
             "zoom_y": 0.75,
             "sharpness": 0.7,
             "grayscale": True,
+            "streaming": True,
         })
         self.assertEqual(updated["brightness"], 25)
         self.assertEqual(updated["contrast"], 1.25)
@@ -28,6 +29,7 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(updated["zoom"], 1.8)
         self.assertEqual(updated["sharpness"], 0.7)
         self.assertTrue(updated["grayscale"])
+        self.assertTrue(updated["streaming"])
         self.assertEqual(updated["width"], 1920)
         self.assertEqual(updated["height"], 1080)
         self.assertEqual(updated["fps"], 60)
