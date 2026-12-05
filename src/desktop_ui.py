@@ -105,6 +105,27 @@ QScrollArea {
     border: none;
     background-color: transparent;
 }
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #2e3446;
+    border-radius: 3px;
+}
+QSlider::sub-page:horizontal {
+    background: #4f8cff;
+    border-radius: 3px;
+}
+QSlider::handle:horizontal {
+    background: #eef1f7;
+    border: 2px solid #4f8cff;
+    width: 16px;
+    height: 16px;
+    margin: -6px 0;
+    border-radius: 9px;
+}
+QSlider::handle:horizontal:hover {
+    background: #ffffff;
+    border-color: #7aa8ff;
+}
 """
 
 
@@ -115,11 +136,19 @@ class PreviewLabel(QLabel):
     zoom_changed = Signal(float)
 
     def __init__(self, settings: StreamSettings) -> None:
-        super().__init__("Connect your Android phone via USB (ADB), Wi-Fi, or Bluetooth to start streaming.")
+        super().__init__(
+            "No Phone Connected\n\n"
+            "Connect via USB (ADB), switch to Wi-Fi discovery, or pair over Bluetooth,\n"
+            "then tap Start Stream on your phone."
+        )
         self.settings = settings
         self.setAlignment(Qt.AlignCenter)
+        self.setWordWrap(True)
         self.setMinimumSize(480, 320)
-        self.setStyleSheet("background-color: #08090d; border: 1px solid #2e3446; border-radius: 8px; color: #98a2b3;")
+        self.setStyleSheet(
+            "background-color: #08090d; border: 1px solid #2e3446; border-radius: 8px; "
+            "color: #98a2b3; padding: 24px; font-size: 13px;"
+        )
         self._pixmap: QPixmap | None = None
         self._dragging = False
         self._start_pos = None
@@ -417,16 +446,23 @@ class MainWindow(QMainWindow):
         self.sld_zy, self.lbl_zy = self._add_slider(lay, "Zoom Pan Y", 0, 100, 50, lambda v: self._apply_patch({"zoom_y": v / 100.0}), fmt=lambda v: f"{v}%")
         self.sld_sharp, self.lbl_sharp = self._add_slider(lay, "Sharpness", 0, 20, 0, lambda v: self._apply_patch({"sharpness": v / 10.0}), fmt=lambda v: f"{v/10:.1f}")
 
-        # Effects
+        # Effects & separated Reset action
         row_fx = QHBoxLayout()
         self.btn_gray = QPushButton("Grayscale")
         self.btn_gray.setCheckable(True)
         self.btn_gray.clicked.connect(lambda: self._apply_patch({"grayscale": not self.settings.grayscale}))
-        btn_reset = QPushButton("Reset Image")
-        btn_reset.clicked.connect(self._reset_image)
         row_fx.addWidget(self.btn_gray)
-        row_fx.addWidget(btn_reset)
         lay.addLayout(row_fx)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setStyleSheet("background-color: #2e3446; max-height: 1px; margin-top: 4px;")
+        lay.addWidget(sep)
+
+        btn_reset = QPushButton("Reset Image Adjustments")
+        btn_reset.setStyleSheet("color: #fca5a5; border-color: #5b2b2b;")
+        btn_reset.clicked.connect(self._reset_image)
+        lay.addWidget(btn_reset)
         return card
 
     def _add_slider(self, parent_layout: QVBoxLayout, name: str, lo: int, hi: int, val: int, on_change: Any, fmt: Any = None) -> tuple[QSlider, QLabel]:

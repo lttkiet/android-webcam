@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
@@ -82,6 +83,8 @@ public class MainActivity extends Activity {
     private Button btnFlip;
     private Button btnTorch;
     private Button btnRes;
+    private Button btnTechToggle;
+    private boolean showTechDetails = false;
 
     private static final int MODE_USB = 0;
     private static final int MODE_WIFI = 1;
@@ -186,9 +189,10 @@ public class MainActivity extends Activity {
         techText.setTypeface(Typeface.MONOSPACE);
         techText.setTextSize(11);
         techText.setTextColor(Color.parseColor("#CBD5E1"));
-        techText.setBackgroundColor(Color.parseColor("#181B24"));
-        techText.setPadding(16, 12, 16, 12);
+        techText.setBackground(makeRoundedBg("#181B24", 16));
+        techText.setPadding(20, 14, 20, 14);
         techText.setText("Transport: TCP (127.0.0.1:9000)\nEncoder  : video/avc (Surface) | Idle");
+        techText.setVisibility(View.GONE);
         LinearLayout.LayoutParams techLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         techLp.setMargins(0, 0, 0, 12);
@@ -201,12 +205,12 @@ public class MainActivity extends Activity {
 
         LinearLayout hostRow = new LinearLayout(this);
         hostRow.setOrientation(LinearLayout.HORIZONTAL);
-        hostRow.setPadding(0, 18, 0, 12);
+        hostRow.setPadding(0, 14, 0, 10);
 
         btnMode = makeButton("USB", "#222633");
         LinearLayout.LayoutParams modeLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeLp.setMargins(0, 0, 12, 0);
+        modeLp.setMargins(0, 0, 10, 0);
         btnMode.setOnClickListener(v -> toggleTransportMode());
         hostRow.addView(btnMode, modeLp);
 
@@ -215,8 +219,8 @@ public class MainActivity extends Activity {
         hostInput.setHint("PC IP (127.0.0.1 for USB)");
         hostInput.setTextColor(Color.WHITE);
         hostInput.setHintTextColor(Color.GRAY);
-        hostInput.setBackgroundColor(Color.parseColor("#222633"));
-        hostInput.setPadding(20, 16, 20, 16);
+        hostInput.setBackground(makeRoundedBg("#222633", 16));
+        hostInput.setPadding(22, 16, 22, 16);
         hostInput.setInputType(InputType.TYPE_CLASS_TEXT);
         hostInput.setOnClickListener(v -> {
             if (useBluetooth) {
@@ -229,42 +233,63 @@ public class MainActivity extends Activity {
         btnRes = makeButton(resLabels[resIndex], "#222633");
         LinearLayout.LayoutParams resLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        resLp.setMargins(12, 0, 0, 0);
+        resLp.setMargins(10, 0, 0, 0);
         btnRes.setOnClickListener(v -> cycleResolution());
         hostRow.addView(btnRes, resLp);
         root.addView(hostRow);
 
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        // Secondary camera controls row (separated from primary thumb capture button)
+        LinearLayout secRow = new LinearLayout(this);
+        secRow.setOrientation(LinearLayout.HORIZONTAL);
+        secRow.setPadding(0, 0, 0, 10);
 
-        btnStart = makeButton("Start Stream", "#4F8CFF");
-        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f);
-        btnStart.setOnClickListener(v -> toggleStream());
-        btnRow.addView(btnStart, startLp);
-
-        btnFlip = makeButton("Flip", "#222633");
-        LinearLayout.LayoutParams flipLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f);
-        flipLp.setMargins(12, 0, 0, 0);
+        btnFlip = makeButton("Cam: Back", "#222633");
+        LinearLayout.LayoutParams flipLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         btnFlip.setOnClickListener(v -> switchCamera());
-        btnRow.addView(btnFlip, flipLp);
+        secRow.addView(btnFlip, flipLp);
 
-        btnTorch = makeButton("Torch", "#222633");
-        LinearLayout.LayoutParams torchLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f);
-        torchLp.setMargins(12, 0, 0, 0);
+        btnTorch = makeButton("Torch: Off", "#222633");
+        LinearLayout.LayoutParams torchLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        torchLp.setMargins(10, 0, 0, 0);
         btnTorch.setOnClickListener(v -> toggleTorch());
-        btnRow.addView(btnTorch, torchLp);
+        secRow.addView(btnTorch, torchLp);
 
-        root.addView(btnRow);
+        btnTechToggle = makeButton("Details", "#222633");
+        LinearLayout.LayoutParams techBtnLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.85f);
+        techBtnLp.setMargins(10, 0, 0, 0);
+        btnTechToggle.setOnClickListener(v -> {
+            showTechDetails = !showTechDetails;
+            techText.setVisibility(showTechDetails ? View.VISIBLE : View.GONE);
+            btnTechToggle.setBackground(makeRoundedBg(showTechDetails ? "#243B6B" : "#222633", 18));
+        });
+        secRow.addView(btnTechToggle, techBtnLp);
+        root.addView(secRow);
+
+        // Primary thumb-reachable capture/stream CTA at bottom
+        btnStart = makeButton("Start Stream", "#4F8CFF");
+        btnStart.setTextSize(16);
+        btnStart.setPadding(24, 28, 24, 28);
+        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        btnStart.setOnClickListener(v -> toggleStream());
+        root.addView(btnStart, startLp);
         setContentView(root);
+    }
+
+    private GradientDrawable makeRoundedBg(String hexBg, float radiusPx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(Color.parseColor(hexBg));
+        d.setCornerRadius(radiusPx);
+        return d;
     }
 
     private Button makeButton(String label, String hexBg) {
         Button b = new Button(this);
         b.setText(label);
         b.setTextColor(Color.WHITE);
-        b.setBackgroundColor(Color.parseColor(hexBg));
+        b.setBackground(makeRoundedBg(hexBg, 18));
         b.setAllCaps(false);
-        b.setPadding(20, 22, 20, 22);
+        b.setPadding(20, 20, 20, 20);
         return b;
     }
 
@@ -755,7 +780,7 @@ public class MainActivity extends Activity {
         streaming.set(true);
         runOnUiThread(() -> {
             btnStart.setText("Stop Stream");
-            btnStart.setBackgroundColor(Color.parseColor("#EF4444"));
+            btnStart.setBackground(makeRoundedBg("#EF4444", 18));
             setUiStatus(useBluetooth ? "Connecting BT..." : "Connecting...", "#F59E0B");
         });
 
@@ -918,7 +943,7 @@ public class MainActivity extends Activity {
             cleanupEncoderAndSocket();
             runOnUiThread(() -> {
                 btnStart.setText("Start Stream");
-                btnStart.setBackgroundColor(Color.parseColor("#4F8CFF"));
+                btnStart.setBackground(makeRoundedBg("#4F8CFF", 18));
                 if (!streaming.get()) {
                     setUiStatus("Ready", "#98A2B3");
                 }
@@ -1088,13 +1113,18 @@ public class MainActivity extends Activity {
         resumeStreamAfterOpen = wasStreaming;
         if (wasStreaming) stopStreaming();
         useFront = !useFront;
+        btnFlip.setText(useFront ? "Cam: Front" : "Cam: Back");
+        btnTorch.setEnabled(!useFront);
+        btnTorch.setAlpha(useFront ? 0.45f : 1.0f);
         sendControlPatch("{\"facing\":\"" + (useFront ? "user" : "environment") + "\"}");
         openCameraPreviewOnly();
     }
 
     private void toggleTorch() {
+        if (useFront) return;
         torchOn = !torchOn;
-        btnTorch.setBackgroundColor(Color.parseColor(torchOn ? "#4F8CFF" : "#222633"));
+        btnTorch.setText(torchOn ? "Torch: On" : "Torch: Off");
+        btnTorch.setBackground(makeRoundedBg(torchOn ? "#D97706" : "#222633", 18));
         sendControlPatch("{\"torch\":" + torchOn + "}");
         if (captureSession != null && previewRequestBuilder != null && bgHandler != null) {
             bgHandler.post(() -> {
