@@ -1,6 +1,9 @@
 .venv/
 __pycache__/
 *.pyc
+build/
+dist/
+*.spec
 android/build/
 android/debug.keystore
 android/*.apk
