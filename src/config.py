@@ -24,8 +24,6 @@ class AppConfig:
     """Server and output configuration."""
 
     host: str = "0.0.0.0"
-    http_port: int = 8080
-    https_port: int = 8443
     h264_port: int = 9000
     control_port: int = 9001
     discovery_port: int = 9002
@@ -37,7 +35,6 @@ class AppConfig:
     enable_vcam: bool = True
     vcam_device: str | None = None
     output_dir: Path = field(default_factory=lambda: Path.home() / "Videos" / "AndroidWebcam")
-    cert_dir: Path = field(default_factory=lambda: Path.home() / ".config" / "android-webcam" / "certs")
 
 
 @dataclass

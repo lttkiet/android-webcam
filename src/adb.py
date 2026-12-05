@@ -127,14 +127,6 @@ def remove_reverse_tunnel(port: int, serial: str | None = None) -> tuple[bool, s
     return _run_adb(["reverse", "--remove", f"tcp:{port}"], serial=serial)
 
 
-def open_phone_browser(url: str, serial: str | None = None) -> tuple[bool, str]:
-    """Open `url` in the Android phone's default browser via `am start`."""
-    return _run_adb(
-        ["shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url],
-        serial=serial,
-    )
-
-
 def launch_native_app(serial: str | None = None) -> tuple[bool, str]:
     """Launch the native Android Webcam app if installed."""
     return _run_adb(

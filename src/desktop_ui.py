@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import threading
 from typing import Any
 
@@ -607,10 +606,9 @@ class MainWindow(QMainWindow):
         self.btn_adb_connect.setEnabled(False)
 
         def worker() -> None:
-            ok1, msg = adb.setup_reverse_tunnel(self.config.http_port)
-            adb.setup_reverse_tunnel(self.config.h264_port)
+            ok, msg = adb.setup_reverse_tunnel(self.config.h264_port)
             adb.setup_reverse_tunnel(self.config.control_port)
-            if ok1:
+            if ok:
                 launched, lmsg = adb.launch_native_app()
                 self.toast_signal.emit("USB ready & launched app" if launched else f"USB ready ({lmsg})")
             else:
@@ -677,8 +675,7 @@ class MainWindow(QMainWindow):
         self.lbl_conn_info.setText(
             f"USB (ADB): {st.get('native_usb_addr')}\n"
             f"Wi-Fi    : {wifi_addrs[0]}\n"
-            f"{bt_line}\n"
-            f"Web UI   : http://127.0.0.1:{self.config.http_port}/"
+            f"{bt_line}"
         )
 
         # Update discovered Wi-Fi phones if changed
@@ -726,34 +723,12 @@ def run_desktop_app(
     server: WebcamServer,
     auto_adb: bool = False,
 ) -> None:
-    """Start the background server and run the PySide6 native desktop UI."""
-    loop = asyncio.new_event_loop()
-    ready = threading.Event()
-    err_holder: list[BaseException] = []
-
-    def server_thread() -> None:
-        asyncio.set_event_loop(loop)
-        try:
-            loop.run_until_complete(server.start())
-            ready.set()
-            loop.run_forever()
-        except BaseException as exc:
-            err_holder.append(exc)
-            ready.set()
-        finally:
-            loop.run_until_complete(server.stop())
-            loop.close()
-
-    t = threading.Thread(target=server_thread, name="ServerLoop", daemon=True)
-    t.start()
-    ready.wait(timeout=10.0)
-    if err_holder:
-        raise err_holder[0]
+    """Start the native receiver and run the PySide6 desktop UI."""
+    server.start_sync()
 
     if auto_adb:
         def init_adb() -> None:
-            ok, _ = adb.setup_reverse_tunnel(config.http_port)
-            adb.setup_reverse_tunnel(config.h264_port)
+            ok, _ = adb.setup_reverse_tunnel(config.h264_port)
             adb.setup_reverse_tunnel(config.control_port)
             if ok:
                 adb.launch_native_app()
@@ -767,5 +742,4 @@ def run_desktop_app(
         app.exec()
     finally:
         pipeline.on_rgb_frame = None
-        loop.call_soon_threadsafe(loop.stop)
-        t.join(timeout=3.0)
+        server.stop_sync()

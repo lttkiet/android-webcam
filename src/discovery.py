@@ -21,12 +21,10 @@ class DiscoveryService:
         discovery_port: int = 9002,
         h264_port: int = 9000,
         control_port: int = 9001,
-        http_port: int = 8080,
     ) -> None:
         self.discovery_port = discovery_port
         self.h264_port = h264_port
         self.control_port = control_port
-        self.http_port = http_port
         self._stop_event = threading.Event()
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
@@ -128,7 +126,6 @@ class DiscoveryService:
             "lan_ips": lan_ips,
             "h264_port": self.h264_port,
             "control_port": self.control_port,
-            "http_port": self.http_port,
         }
         return json.dumps(payload).encode("utf-8")
 

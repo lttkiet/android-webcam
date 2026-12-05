@@ -7,7 +7,7 @@ from src.discovery import DISCOVER_QUERY, DiscoveryService
 
 class TestDiscovery(unittest.TestCase):
     def test_udp_discovery_reply_and_phone_tracking(self):
-        svc = DiscoveryService(discovery_port=0, h264_port=9000, control_port=9001, http_port=8080)
+        svc = DiscoveryService(discovery_port=0, h264_port=9000, control_port=9001)
         # Bind ephemeral port manually to test without port collisions
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.bind(("127.0.0.1", 0))
