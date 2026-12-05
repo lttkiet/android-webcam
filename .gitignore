@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+android/build/
+android/debug.keystore
+android/*.apk
+android/*.idsig
